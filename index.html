@@ -33,11 +33,15 @@
       <p class="vault-note">Tus fotos se cifran en este dispositivo con tu código.</p>
       <label class="add-button">＋ Añadir fotos<input id="photoInput" type="file" accept="image/*" multiple></label>
       <div id="gallery" class="gallery"></div>
+      <button id="changeCode" class="change-code">Cambiar código</button>
       <button id="deleteAll" class="delete-all">Eliminar todas las fotos</button>
     </section>
   </main>
   <dialog id="setupDialog">
     <form method="dialog" id="setupForm"><h2>Crear código de la bóveda</h2><p>Escribe una operación que recuerdes, por ejemplo <b>2580</b>. Su resultado abre la bóveda.</p><input id="setupCode" inputmode="numeric" autocomplete="off" placeholder="Código de acceso" required minlength="4"><menu><button value="cancel">Cancelar</button><button id="saveCode" value="ok" class="primary">Guardar código</button></menu></form>
+  </dialog>
+  <dialog id="changeCodeDialog">
+    <form method="dialog" id="changeCodeForm"><h2>Cambiar código</h2><p>Elige un código de 4 a 12 dígitos. Tus fotos se volverán a cifrar con el nuevo código.</p><input id="newCode" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Nuevo código" required minlength="4" maxlength="12"><input id="confirmCode" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Repite el nuevo código" required minlength="4" maxlength="12"><menu><button value="cancel">Cancelar</button><button value="ok" class="primary">Guardar código</button></menu></form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
