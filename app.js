@@ -18,4 +18,44 @@ document.querySelector('#lock').addEventListener('click',()=>{unlockKey=null;vau
 document.querySelector('#photoInput').addEventListener('change',async e=>{if(!unlockKey)return;const db=await openDB();for(const file of e.target.files){const iv=crypto.getRandomValues(new Uint8Array(12));const data=await file.arrayBuffer();const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},unlockKey,data);await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).add({iv:Array.from(iv),data:encrypted,type:file.type});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}db.close();e.target.value='';await renderGallery();showToast('Fotos guardadas cifradas')});
 async function renderGallery(){const gallery=document.querySelector('#gallery');gallery.replaceChildren();const db=await openDB();const rows=await new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});db.close();document.querySelector('#photoCount').textContent=`${rows.length} ${rows.length===1?'foto':'fotos'}`;for(const row of rows){try{const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(row.iv)},unlockKey,row.data);const img=document.createElement('img');img.alt='Foto de la bóveda';img.src=URL.createObjectURL(new Blob([plain],{type:row.type}));gallery.append(img)}catch{}}}
 document.querySelector('#deleteAll').addEventListener('click',async()=>{if(!confirm('¿Eliminar todas las fotos de la bóveda?'))return;const db=await openDB();await new Promise(resolve=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();tx.oncomplete=resolve});db.close();await renderGallery()});
+async function changeVaultCode(code){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const nextKey=await deriveKey(code,salt);
+  const markerIv=crypto.getRandomValues(new Uint8Array(12));
+  const markerData=await crypto.subtle.encrypt({name:'AES-GCM',iv:markerIv},nextKey,new TextEncoder().encode('vault-ok'));
+  const marker=new Uint8Array(markerIv.length+markerData.byteLength);
+  marker.set(markerIv);marker.set(new Uint8Array(markerData),markerIv.length);
+  const nextMeta=JSON.stringify({salt:Array.from(salt),marker:Array.from(marker)});
+  const db=await openDB();
+  const rows=await new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+  let migrated;
+  try{
+    migrated=await Promise.all(rows.map(async row=>{
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(row.iv)},unlockKey,row.data);
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},nextKey,plain);
+      return {...row,iv:Array.from(iv),data};
+    }));
+  }catch(error){db.close();throw error}
+  try{
+    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');const store=tx.objectStore(STORE);for(const row of migrated)store.put(row);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('No se pudo guardar'))});
+  }catch(error){db.close();throw error}
+  db.close();
+  try{localStorage.setItem('vaultMeta',nextMeta)}catch(error){
+    const rollback=await openDB();
+    await new Promise((resolve,reject)=>{const tx=rollback.transaction(STORE,'readwrite');const store=tx.objectStore(STORE);for(const row of rows)store.put(row);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('No se pudo restaurar'))});
+    rollback.close();throw error;
+  }
+  unlockKey=nextKey;
+}
+document.querySelector('#changeCode').addEventListener('click',()=>{document.querySelector('#changeCodeForm').reset();document.querySelector('#changeCodeDialog').showModal()});
+document.querySelector('#changeCodeForm').addEventListener('submit',async e=>{
+  if(e.submitter?.value!=='ok')return;
+  e.preventDefault();
+  const code=document.querySelector('#newCode').value.trim(),confirmation=document.querySelector('#confirmCode').value.trim();
+  if(!/^\d{4,12}$/.test(code)){showToast('Usa de 4 a 12 dígitos');return}
+  if(code!==confirmation){showToast('Los códigos no coinciden');return}
+  try{await changeVaultCode(code);document.querySelector('#changeCodeDialog').close();await renderGallery();showToast('Código actualizado')}
+  catch{showToast('No se pudo cambiar el código')}
+});
 render();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
