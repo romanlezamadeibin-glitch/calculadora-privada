@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111318">
+  <meta name="description" content="Calculadora privada con bóveda de fotos protegida por código.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <title>Calculadora</title>
+</head>
+<body>
+  <main class="app">
+    <section id="calculator" aria-label="Calculadora">
+      <div class="display" aria-live="polite">
+        <div id="expression">0</div>
+        <div id="result"></div>
+      </div>
+      <div class="keys" id="keys">
+        <button class="utility" data-action="clear">AC</button><button class="utility" data-action="sign">+/−</button><button class="utility" data-action="percent">%</button><button class="operator" data-value="÷">÷</button>
+        <button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button class="operator" data-value="×">×</button>
+        <button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button class="operator" data-value="−">−</button>
+        <button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button class="operator" data-value="+">+</button>
+        <button class="zero" data-value="0">0</button><button data-value=".">.</button><button class="operator equals" data-action="equals">=</button>
+      </div>
+      <p class="hint">La calculadora funciona con normalidad.</p>
+    </section>
+    <section id="vault" class="hidden" aria-label="Bóveda privada">
+      <header><button id="lock" class="back">←</button><h1>Bóveda</h1><span id="photoCount">0 fotos</span></header>
+      <p class="vault-note">Tus fotos se cifran en este dispositivo con tu código.</p>
+      <label class="add-button">＋ Añadir fotos<input id="photoInput" type="file" accept="image/*" multiple></label>
+      <div id="gallery" class="gallery"></div>
+      <button id="deleteAll" class="delete-all">Eliminar todas las fotos</button>
+    </section>
+  </main>
+  <dialog id="setupDialog">
+    <form method="dialog" id="setupForm"><h2>Crear código de la bóveda</h2><p>Escribe una operación que recuerdes, por ejemplo <b>2580</b>. Su resultado abre la bóveda.</p><input id="setupCode" inputmode="numeric" autocomplete="off" placeholder="Código de acceso" required minlength="4"><menu><button value="cancel">Cancelar</button><button id="saveCode" value="ok" class="primary">Guardar código</button></menu></form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
